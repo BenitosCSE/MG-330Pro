@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MG-330 — Діагностика та налаштування</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f4f3ef; color: #1a1a18; min-height: 100vh; }
+
+  .header { background: #fff; border-bottom: 0.5px solid #d3d1c7; padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+  .header-icon { width: 36px; height: 36px; background: #5DCAA5; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .header-icon svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2; }
+  .header h1 { font-size: 17px; font-weight: 500; }
+  .header p { font-size: 13px; color: #888780; margin-top: 1px; }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 24px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 680px) { .container { grid-template-columns: 1fr; } }
+
+  .card { background: #fff; border: 0.5px solid #d3d1c7; border-radius: 12px; padding: 20px; }
+  .card-title { font-size: 14px; font-weight: 500; color: #5F5E5A; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px; }
+
+  label { display: block; font-size: 14px; color: #5F5E5A; margin-bottom: 4px; margin-top: 14px; }
+  label:first-of-type { margin-top: 0; }
+  input[type=number], select {
+    width: 100%; height: 38px; border: 0.5px solid #d3d1c7; border-radius: 8px;
+    padding: 0 12px; font-size: 14px; background: #fff; color: #1a1a18; outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type=number]:focus, select:focus { border-color: #888780; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .symptom-list { display: flex; flex-direction: column; gap: 8px; }
+  .symptom-btn {
+    text-align: left; background: #f4f3ef; border: 0.5px solid #d3d1c7;
+    border-radius: 10px; padding: 12px 14px; cursor: pointer; transition: all 0.15s;
+    font-size: 14px; color: #1a1a18; line-height: 1.4;
+  }
+  .symptom-btn:hover { background: #E1F5EE; border-color: #5DCAA5; }
+  .symptom-btn.active { background: #E1F5EE; border-color: #1D9E75; border-width: 1px; }
+  .symptom-btn .s-label { font-weight: 500; font-size: 13px; color: #5F5E5A; display: block; margin-bottom: 2px; }
+
+  .result-area { grid-column: 1 / -1; }
+  .result-empty { text-align: center; padding: 32px; color: #888780; font-size: 14px; }
+
+  .fix-card { border-radius: 10px; padding: 16px; margin-bottom: 12px; border: 0.5px solid; }
+  .fix-card.primary { background: #E1F5EE; border-color: #9FE1CB; }
+  .fix-card.secondary { background: #E6F1FB; border-color: #B5D4F4; }
+  .fix-card.warning { background: #FAEEDA; border-color: #FAC775; }
+  .fix-card.danger { background: #FCEBEB; border-color: #F7C1C1; }
+
+  .fix-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .fix-num { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; margin-top: 1px; }
+  .primary .fix-num { background: #1D9E75; color: #fff; }
+  .secondary .fix-num { background: #378ADD; color: #fff; }
+  .warning .fix-num { background: #BA7517; color: #fff; }
+  .danger .fix-num { background: #A32D2D; color: #fff; }
+
+  .fix-title { font-size: 14px; font-weight: 500; }
+  .primary .fix-title { color: #0F6E56; }
+  .secondary .fix-title { color: #185FA5; }
+  .warning .fix-title { color: #854F0B; }
+  .danger .fix-title { color: #A32D2D; }
+
+  .steps { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .step { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; }
+  .step-arrow { font-size: 11px; margin-top: 3px; flex-shrink: 0; color: #888780; }
+
+  .param-tag { display: inline-block; background: rgba(0,0,0,0.07); border-radius: 6px; padding: 1px 7px; font-family: monospace; font-size: 12px; margin: 0 2px; }
+  .delta { font-weight: 500; }
+  .delta.up { color: #0F6E56; }
+  .delta.down { color: #A32D2D; }
+
+  .voltage-banner { border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; font-size: 13px; line-height: 1.5; }
+  .voltage-banner.ok { background: #EAF3DE; border: 0.5px solid #C0DD97; color: #3B6D11; }
+  .voltage-banner.warn { background: #FAEEDA; border: 0.5px solid #FAC775; color: #854F0B; }
+  .voltage-banner.danger { background: #FCEBEB; border: 0.5px solid #F7C1C1; color: #A32D2D; }
+  .voltage-banner.info { background: #E6F1FB; border: 0.5px solid #B5D4F4; color: #185FA5; }
+  .vb-icon { font-size: 18px; flex-shrink: 0; }
+
+  .section-divider { height: 0.5px; background: #d3d1c7; margin: 16px 0; }
+  .result-title { font-size: 15px; font-weight: 500; margin-bottom: 14px; }
+  .cause-label { font-size: 12px; font-weight: 500; color: #888780; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+  </div>
+  <div>
+    <h1>MG-330 — Діагностика та налаштування</h1>
+    <p>Введіть поточні налаштування, оберіть симптом і отримайте рекомендації</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="card-title">⚡ Поточні налаштування</div>
+
+    <label>Напруга в мережі (В)</label>
+    <input type="number" id="voltage" value="220" min="150" max="260" step="1">
+
+    <div class="section-divider"></div>
+
+    <label>Робоча температура пальника</label>
+    <input type="number" id="burner_temp" value="2100" min="1900" max="2800" step="10">
+
+    <label>Середня швидкість обертання пальника (об/хв)</label>
+    <input type="number" id="speed_mid" value="300" min="250" max="400" step="5">
+
+    <label>Температура очікування пальника</label>
+    <input type="number" id="burner_standby" value="1600" min="1400" max="1800" step="10">
+
+    <div class="section-divider"></div>
+
+    <label>Вологість NO.1005</label>
+    <input type="number" id="hum_1005" value="1200" min="600" max="1800" step="10">
+
+    <div class="row">
+      <div>
+        <label>NO.1008 (мін. вологість)</label>
+        <input type="number" id="hum_1008" value="750" min="500" max="1000" step="10">
+      </div>
+      <div>
+        <label>NO.1009 (макс. вологість)</label>
+        <input type="number" id="hum_1009" value="800" min="550" max="1050" step="10">
+      </div>
+    </div>
+
+    <label>Роб. температура генератора (пара)</label>
+    <input type="number" id="gen_temp" value="1800" min="1700" max="2100" step="10">
+
+    <label>Ліміт охолодження (висока темп.)</label>
+    <input type="number" id="cool_limit" value="300" min="280" max="450" step="5">
+
+    <div class="section-divider"></div>
+
+    <label>Коефіцієнти цукру (Білий / Червоний / Жовтий / Синій)</label>
+    <div class="row">
+      <input type="number" id="sugar_w" value="100" min="50" max="150" step="5" placeholder="Білий">
+      <input type="number" id="sugar_r" value="100" min="50" max="150" step="5" placeholder="Червоний">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input type="number" id="sugar_y" value="100" min="50" max="150" step="5" placeholder="Жовтий">
+      <input type="number" id="sugar_b" value="100" min="50" max="150" step="5" placeholder="Синій">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔍 Оберіть симптом</div>
+    <div class="symptom-list" id="symptom-list">
+      <button class="symptom-btn" data-id="adhesion" onclick="selectSymptom(this)">
+        <span class="s-label">Симптом 1</span>
+        Вата погано тримається на паличці (сковзає, відпадає)
+      </button>
+      <button class="symptom-btn" data-id="sticky" onclick="selectSymptom(this)">
+        <span class="s-label">Симптом 2</span>
+        Липкий виріб — вата тане, злипається, виглядає вологою
+      </button>
+      <button class="symptom-btn" data-id="dry" onclick="selectSymptom(this)">
+        <span class="s-label">Симптом 3</span>
+        Сухий виріб — пухкий, розсипчастий, не тримає форму
+      </button>
+      <button class="symptom-btn" data-id="crystals" onclick="selectSymptom(this)">
+        <span class="s-label">Симптом 4</span>
+        Кристали, цукровий пил або жорсткі грубі нитки
+      </button>
+      <button class="symptom-btn" data-id="size" onclick="selectSymptom(this)">
+        <span class="s-label">Симптом 5</span>
+        Аномальний розмір або диспропорція кольорів вати
+      </button>
+    </div>
+  </div>
+
+  <div class="card result-area" id="result-area">
+    <div class="result-empty" id="result-empty">
+      ← Оберіть симптом зліва, щоб отримати рекомендації
+    </div>
+    <div id="result-content" style="display:none"></div>
+  </div>
+
+</div>
+
+<script>
+let selectedSymptom = null;
+
+function getVal(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+function voltageBanner() {
+  const v = getVal('voltage');
+  if (v < 200) return { cls: 'danger', icon: '⛔', text: `Напруга ${v} В — аварійна зона! Автомат блокується (помилка NO.31). Необхідний зовнішній стабілізатор. Експлуатація неможлива.` };
+  if (v <= 210) return { cls: 'warn', icon: '⚠️', text: `Напруга ${v} В — знижена. Рекомендована температура пальника: 2250–2350. Ваше поточне значення: ${getVal('burner_temp')}.` };
+  if (v <= 220) return { cls: 'warn', icon: '⚠️', text: `Напруга ${v} В — стандартна норма (незначне відхилення). Рекомендована температура пальника: 2150–2200.` };
+  if (v <= 230) return { cls: 'ok', icon: '✅', text: `Напруга ${v} В — оптимальний номінал. Базова температура пальника: 2100.` };
+  if (v <= 250) return { cls: 'warn', icon: '⚠️', text: `Напруга ${v} В — надмірна. Зменшіть температуру пальника до 1950–2000, щоб уникнути карамелізації.` };
+  return { cls: 'danger', icon: '⛔', text: `Напруга ${v} В — критично висока! Спрацює захист NO.32. Необхідний стабілізатор.` };
+}
+
+function selectSymptom(btn) {
+  document.querySelectorAll('.symptom-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedSymptom = btn.dataset.id;
+  renderResult();
+}
+
+function renderResult() {
+  const empty = document.getElementById('result-empty');
+  const content = document.getElementById('result-content');
+  if (!selectedSymptom) return;
+
+  empty.style.display = 'none';
+  content.style.display = 'block';
+
+  const v = getVal('voltage');
+  const bt = getVal('burner_temp');
+  const sm = getVal('speed_mid');
+  const h = getVal('hum_1005');
+  const h8 = getVal('hum_1008');
+  const h9 = getVal('hum_1009');
+  const gt = getVal('gen_temp');
+  const cl = getVal('cool_limit');
+  const sw = getVal('sugar_w');
+  const sr = getVal('sugar_r');
+  const sy = getVal('sugar_y');
+  const sb = getVal('sugar_b');
+
+  const vb = voltageBanner();
+  let html = `<div class="voltage-banner ${vb.cls}"><span class="vb-icon">${vb.icon}</span><span>${vb.text}</span></div>`;
+
+  html += `<div class="result-title">Рекомендації для: <strong>${btn_label(selectedSymptom)}</strong></div>`;
+
+  if (selectedSymptom === 'adhesion') {
+    html += fix('primary', 1, 'Аеродинамічний дисбаланс — занадто висока швидкість',
+      [`Поточна середня швидкість: <span class="param-tag">${sm} об/хв</span>`,
+       `Зменшіть параметр <span class="param-tag">Середня швидкість</span> на <span class="delta down">10–20 одиниць</span> (до ${Math.max(250, sm-20)}–${Math.max(250,sm-10)} об/хв). Це пом'якшить траєкторію вильоту нитки.`]);
+
+    html += fix('secondary', 2, 'Дефіцит поверхневої гідратації — волокна пересихають',
+      [`Поточна вологість NO.1005: <span class="param-tag">${h}</span>`,
+       `Збільшіть <span class="param-tag">NO.1005</span> на <span class="delta up">+50 одиниць</span> → стане ${h+50}. Якщо не допомогло — ще +50.`,
+       `Якщо проблема виникає взимку або при кондиціонері: збільшіть <span class="param-tag">Темп. генератора</span> на <span class="delta up">+10–20</span> (зараз ${gt} → ${gt+20}).`]);
+
+    html += fix('warning', 3, 'Кінематична похибка позиціонування маніпулятора',
+      [`Зменшіть <span class="param-tag">Компенсацію нульової точки осі X</span> — це фізично опустить руку ближче до пальника, щоб нитки лягали прямо на стрижень.`]);
+  }
+
+  if (selectedSymptom === 'sticky') {
+    html += fix('primary', 1, 'Надмірне пароутворення — рівень вологості занадто high',
+      [`Поточна вологість NO.1005: <span class="param-tag">${h}</span>`,
+       `Зменшіть <span class="param-tag">NO.1005</span> на <span class="delta down">–50 одиниць</span> → стане ${h-50}. Ітеруйте по –50 до стабілізації.`]);
+
+    html += fix('secondary', 2, 'Відмова охолодження — кабіна перегрілась вище 30°C',
+      [`Поточний ліміт охолодження: <span class="param-tag">${cl}</span>`,
+       cl > 305
+         ? `⚠️ Значення ${cl} занадто високе! Встановіть <span class="param-tag">Налаштування високої температури</span> = <span class="delta down">300</span>. Зараз вентилятори спрацьовують пізно.`
+         : `Значення ${cl} в нормі (300 = активація при 30°C). Перевірте фізичний стан вентиляторів.`]);
+  }
+
+  if (selectedSymptom === 'dry') {
+    html += fix('primary', 1, 'Агресивне зневоднення — недостатньо пари',
+      [`Поточна вологість NO.1005: <span class="param-tag">${h}</span>`,
+       `Збільшіть <span class="param-tag">NO.1005</span> на <span class="delta up">+50–100 одиниць</span> → стане ${h+100}.`,
+       `Встановіть жорсткий гістерезис: <span class="param-tag">NO.1008</span> = <span class="delta up">750–800</span> (зараз ${h8}), <span class="param-tag">NO.1009</span> = <span class="delta up">800–850</span> (зараз ${h9}). Різниця між ними має бути рівно 50 одиниць.`]);
+
+    html += fix('secondary', 2, 'Низька продуктивність парогенератора',
+      [`Поточна темп. генератора: <span class="param-tag">${gt}</span>`,
+       `Збільшіть <span class="param-tag">Роб. температуру генератора</span> на <span class="delta up">+30–50 одиниць</span> → до ${gt+50} (норма 1900–1950 для важких умов).`]);
+  }
+
+  if (selectedSymptom === 'crystals') {
+    const overburn = bt > 2500;
+    const underburn = bt < 2000;
+
+    if (overburn) {
+      html += fix('danger', 1, 'Сценарій перепалу — пальник занадто гарячий',
+        [`Поточна темп. пальника: <span class="param-tag">${bt}</span> — занадто висока!`,
+         `Зменшіть <span class="param-tag">Робочу температуру пальника</span> на <span class="delta down">–30–50 одиниць</span> → до ${bt-50}–${bt-30}. Розплав кипить ще до виходу через сітку.`]);
+    } else if (underburn) {
+      html += fix('warning', 1, 'Сценарій недопалу — пальник недостатньо гарячий',
+        [`Поточна темп. пальника: <span class="param-tag">${bt}</span> — низька для ${v} В.`,
+         `Збільшіть <span class="param-tag">Робочу температуру пальника</span> на <span class="delta up">+50 одиниць</span> → до ${bt+50}. Перевірте напругу в мережі (зараз ${v} В).`]);
+    } else {
+      html += fix('primary', 1, 'Дисбаланс температури пальника',
+        [`Поточна темп. пальника: <span class="param-tag">${bt}</span>.`,
+         `Якщо є пил / жорсткі нитки → зменшіть на <span class="delta down">–30–50</span> → ${bt-50}–${bt-30}.`,
+         `Якщо є кристали / сирі залишки → збільшіть на <span class="delta up">+50</span> → ${bt+50}.`]);
+    }
+
+    html += fix('secondary', 2, 'Апаратна обструкція — забитий сітчастий фільтр',
+      [`Запустіть сервісний режим швидкого очищення (500 об/хв + вода, 15–20 сек).`,
+       `Якщо не допомогло — зупиніть автомат, демонтуйте кришку пальника, очистіть фільтр вручну.`]);
+  }
+
+  if (selectedSymptom === 'size') {
+    const colors = [{id:'sugar_w', label:'Білий', val:sw}, {id:'sugar_r', label:'Червоний', val:sr}, {id:'sugar_y', label:'Жовтий', val:sy}, {id:'sugar_b', label:'Синій', val:sb}];
+    const minColor = colors.reduce((a,b) => a.val < b.val ? a : b);
+    const maxColor = colors.reduce((a,b) => a.val > b.val ? a : b);
+
+    html += fix('primary', 1, 'Різниця фізичних властивостей сировини',
+      [`Щоб збільшити об'єм конкретного кольору → збільшіть його коефіцієнт на <span class="delta up">+10–20</span> від 100.`,
+       `Щоб зменшити об'єм → знизьте коефіцієнт на <span class="delta down">–10–20</span>.`,
+       `Зараз найменший коефіцієнт: <span class="param-tag">${minColor.label} = ${minColor.val}</span> ${minColor.val < 90 ? '⬆ можна підняти' : '✓ норма'}.`,
+       `Зараз найбільший коефіцієнт: <span class="param-tag">${maxColor.label} = ${maxColor.val}</span> ${maxColor.val > 120 ? '⚠ перевищено рекомендоване' : '✓ норма'}.`]);
+  }
+
+  content.innerHTML = html;
+}
+
+function btn_label(id) {
+  const map = {
+    adhesion: 'Вата погано тримається на паличці',
+    sticky: 'Липкий виріб, тане',
+    dry: 'Сухий, розсипчастий виріб',
+    crystals: 'Кристали / пил / жорсткі нитки',
+    size: 'Аномальний розмір або диспропорція кольорів'
+  };
+  return map[id] || id;
+}
+
+function fix(cls, num, title, steps) {
+  const stepsHtml = steps.map(s => `<li class="step"><span class="step-arrow">›</span><span>${s}</span></li>`).join('');
+  return `<div class="fix-card ${cls}">
+    <div class="fix-head">
+      <div class="fix-num">${num}</div>
+      <div class="fix-title">${title}</div>
+    </div>
+    <ul class="steps">${stepsHtml}</ul>
+  </div>`;
+}
+
+document.querySelectorAll('input[type=number]').forEach(inp => {
+  inp.addEventListener('change', () => { if (selectedSymptom) renderResult(); });
+});
+</script>
+</body>
+</html>
